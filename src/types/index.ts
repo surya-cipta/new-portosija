@@ -110,7 +110,7 @@ export interface Student {
   /** Replaces the old single `specialization` value. Max three, free-form. */
   areasOfInterest: string[];
   skills: string[];
-  /** @deprecated Interests were merged into Skills & interests. Kept for legacy records. */
+  /** Optional portfolio interests, separate from the directory areas of interest. */
   interests?: string[];
   tools?: string[];
   languages?: string[];

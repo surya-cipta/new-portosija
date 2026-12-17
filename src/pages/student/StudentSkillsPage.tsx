@@ -3,6 +3,7 @@ import { ArrowUpRight, Code2, Lightbulb, Plus, Save, Wrench, X } from "lucide-re
 import { Link } from "react-router";
 import { DashboardHeader, Panel, StatCard } from "../../components/dashboard/ui";
 import { Button } from "../../components/common/Button";
+import { TagInput } from "../../components/common/TagInput";
 import { Field, Input } from "../../components/common/Field";
 import { PageLoader } from "../../components/common/Spinner";
 import { useToast } from "../../components/common/Toast";
@@ -65,6 +66,7 @@ export function StudentSkillsPage() {
   const { student, loading } = useStudentProfile(user?.username);
   const { toast } = useToast();
   const [skills, setSkills] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
   const [tools, setTools] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
   const [skillInput, setSkillInput] = useState("");
@@ -75,6 +77,7 @@ export function StudentSkillsPage() {
   useEffect(() => {
     if (student) {
       setSkills(student.skills);
+      setInterests(student.interests ?? []);
       setTools(student.tools ?? []);
       setLanguages(student.languages ?? []);
     }
@@ -126,10 +129,10 @@ export function StudentSkillsPage() {
     }
     setSaving(true);
     try {
-      await studentsApi.update(student.username, { skills, tools, languages });
+      await studentsApi.update(student.username, { skills, interests, tools, languages });
       toast({
         title: "Skills saved",
-        message: "Your skills, tools, and languages are now visible on your portfolio.",
+        message: "Your skills, interests, tools, and languages were saved.",
         tone: "success",
       });
     } catch (saveError) {
@@ -158,7 +161,7 @@ export function StudentSkillsPage() {
       <DashboardHeader
         eyebrow="Portfolio content"
         title="Show what you can do."
-        description="Skills, tools, and programming languages live together here. The directory filters by skills."
+        description="Manage your skills, interests, tools, and programming languages. The directory filters by skills."
         actions={
           <Button size="sm" onClick={() => void save()} loading={saving} iconLeft={<Save size={13} />}>
             Save changes
@@ -183,10 +186,21 @@ export function StudentSkillsPage() {
         />
       </div>
 
+      <Panel title="Interests" description="Add topics you enjoy exploring. Directory areas of interest remain in Edit Profile.">
+        <TagInput
+          label="Interests"
+          value={interests}
+          onChange={setInterests}
+          placeholder="e.g. Game design"
+          hint="Type an interest and press Enter to add it."
+          suggestions={["Game design", "Accessibility", "Cybersecurity", "Digital illustration"]}
+        />
+      </Panel>
+
       <div className="grid gap-6 xl:grid-cols-12">
         <Panel
           className="xl:col-span-7"
-          title="Skills & interests"
+          title="Skills"
           description="Order them the way you would introduce yourself."
           action={
             <Link
@@ -209,7 +223,7 @@ export function StudentSkillsPage() {
             <Input
               value={skillInput}
               onChange={(event) => setSkillInput(event.target.value)}
-              placeholder="Add a skill, tool, or technology"
+              placeholder="Add a skill"
               aria-label="Add a skill"
             />
             <Button type="submit" variant="outline" className="shrink-0" iconLeft={<Plus size={14} />}>
