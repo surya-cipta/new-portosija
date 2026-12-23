@@ -73,6 +73,7 @@ function HeroCopy() {
 }
 
 function HeroComposition() {
+  const { data } = useApiData(() => studentsApi.list(), "home-student-count");
   return (
     <div className="relative">
       <div className="relative aspect-[4/5] overflow-hidden bg-navy sm:aspect-[5/6] lg:aspect-[4/5]">
@@ -134,7 +135,7 @@ function HeroComposition() {
           <Asterisk size={13} className="text-signal" />
         </div>
         <p className="mt-2 text-4xl font-extrabold leading-none tracking-[-0.05em] text-ink">
-          80<span className="text-electric">.</span>
+          {data?.length ?? "—"}<span className="text-electric">.</span>
         </p>
         <p className="mt-2 text-[0.6875rem] leading-snug text-ink-soft">
           students. One shared studio. Different ways of thinking.
