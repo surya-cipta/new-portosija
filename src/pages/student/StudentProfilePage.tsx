@@ -19,6 +19,12 @@ import { calculateAge, defaultPrivacy, localDateInput, unique } from "../../util
 
 const classes = ["X SIJA 1", "X SIJA 2"];
 const socialLabels = ["Instagram", "LinkedIn", "GitHub", "Website"] as const;
+const socialPlaceholders = {
+  Instagram: "@username or instagram.com/username",
+  LinkedIn: "linkedin.com/in/username",
+  GitHub: "github.com/username",
+  Website: "https://your-website.com",
+};
 
 interface ProfileForm {
   name: string;
@@ -356,7 +362,7 @@ export function StudentProfilePage() {
                     onChange={(event) =>
                       set("socials", { ...form.socials, [label]: event.target.value })
                     }
-                    placeholder={`https://${label.toLowerCase()}.com/…`}
+                    placeholder={socialPlaceholders[label]}
                   />
                 </Field>
               ))}

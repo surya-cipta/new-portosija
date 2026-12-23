@@ -314,33 +314,38 @@ export function StudentEditorPage() {
           >
             <p className="mb-3 text-xs leading-relaxed text-ink-soft">
               You can hide the bio or contact links inside About, or hide either of the other tabs.
-              Experience and achievements stay in your dashboard.
+              Achievements appear below your bio when visible; experience stays in your dashboard.
             </p>
             <ul className="space-y-1.5">
               {([
                 ["about", "Bio in About"],
                 ["contact", "Contact links in About"],
+                ["achievements", "Achievements in About"],
                 ["skills", "Skills & Tools"],
                 ["projects", "Projects"],
               ] as const).map(([type, label]) => {
                 const section = theme.sections.find((item) => item.type === type);
-                if (!section) return null;
+                if (!section && type !== "achievements") return null;
+                const visible = section?.visible ?? false;
                 return (
-                  <li key={section.id} className="flex items-center justify-between gap-2 border border-line bg-canvas px-2 py-1.5">
+                  <li key={type} className="flex items-center justify-between gap-2 border border-line bg-canvas px-2 py-1.5">
                     <span className="text-xs font-semibold text-ink">{label}</span>
                     <button
                       type="button"
-                      onClick={() => updateSection(section.id, { visible: !section.visible })}
-                      aria-label={section.visible ? `Hide ${label}` : `Show ${label}`}
-                      title={section.visible ? "Visible" : "Hidden"}
+                      onClick={() => {
+                        if (section) updateSection(section.id, { visible: !visible });
+                        else update("sections", [...theme.sections, { id: "sec-achievements", type, label: "Achievements", visible: true }]);
+                      }}
+                      aria-label={visible ? `Hide ${label}` : `Show ${label}`}
+                      title={visible ? "Visible" : "Hidden"}
                       className={cn(
                         "grid size-7 place-items-center border transition",
-                        section.visible
+                        visible
                           ? "border-line text-ink-soft hover:border-ink hover:text-ink"
                           : "border-dashed border-line text-ink-faint hover:text-signal",
                       )}
                     >
-                      {section.visible ? <Eye size={13} /> : <EyeOff size={13} />}
+                      {visible ? <Eye size={13} /> : <EyeOff size={13} />}
                     </button>
                   </li>
                 );

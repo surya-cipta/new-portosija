@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
-import { ArrowUpRight, Braces, ChevronLeft, ChevronRight, Compass, Layers3, Sparkle, Wrench } from "lucide-react";
+import { ArrowUpRight, Award, Braces, ChevronLeft, ChevronRight, Compass, Layers3, Sparkle, Wrench } from "lucide-react";
 import { Link } from "react-router";
 import type { LikeSummary, PortfolioTheme, Project, Student } from "../../types";
 import { calculateAge, cn, defaultPrivacy, readableAccent } from "../../utils/format";
@@ -31,17 +31,26 @@ const headingFonts = {
   mono: "var(--font-mono)",
 };
 
-function webLink(value: string, base = "https://") {
+const socialBases: Readonly<Record<string, string>> = {
+  instagram: "https://www.instagram.com/",
+  linkedin: "https://www.linkedin.com/in/",
+  github: "https://github.com/",
+};
+
+function webLink(value: string, base?: string) {
   const clean = value.trim();
   if (!clean) return "";
-  const noScheme = !/^[a-z][a-z0-9+.-]*:/i.test(clean);
-  const looksLikeHost = /^[a-z0-9.-]+\.[a-z]{2,}(?:\/|$)/i.test(clean);
-  const candidate = noScheme
-    ? (looksLikeHost ? "https://" : base) + clean.replace(/^[@~/]+/, "")
-    : clean;
+  let candidate = clean;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]|$)/i.test(clean)) {
+    candidate = `https://${clean}`;
+  } else if (base && /^@?[\w.-]+$/.test(clean)) {
+    candidate = base + clean.replace(/^@/, "");
+  } else if (!/^https?:\/\//i.test(clean)) {
+    return "";
+  }
   try {
     const url = new URL(candidate);
-    return /^(https?|mailto|tel):$/.test(url.protocol) ? url.href : "";
+    return url.hostname.includes(".") && !url.username && !url.password ? url.href : "";
   } catch {
     return "";
   }
@@ -73,7 +82,7 @@ export function PortfolioView({
   const phone = showContact && privacy.phone ? student.phone?.trim() : "";
   const socials = showContact && privacy.socials
     ? [
-        ...student.socials.map(({ label, url }) => ({ label, url: webLink(url) })),
+        ...student.socials.map(({ label, url }) => ({ label, url: webLink(url, socialBases[label.toLowerCase()]) })),
         { label: "Facebook", url: webLink(student.facebook ?? "", "https://facebook.com/") },
         { label: "LINE", url: webLink(student.line ?? "", "https://line.me/ti/p/~") },
         { label: "Telegram", url: webLink(student.telegram ?? "", "https://t.me/") },
@@ -88,6 +97,9 @@ export function PortfolioView({
     { label: "Phone", value: phone ? <a className="underline underline-offset-4" href={`tel:${phone.replace(/[^+0-9]/g, "")}`}>{phone}</a> : "" },
   ].filter(({ value }) => Boolean(value));
   const published = projects.filter(({ status }) => status === "published");
+  const achievements = theme.sections.find(({ type }) => type === "achievements")?.visible
+    ? student.achievements
+    : [];
   const interests = Array.from(new Set(
     [...student.areasOfInterest, ...(student.interests ?? [])]
       .map((value) => value.trim())
@@ -143,7 +155,7 @@ export function PortfolioView({
   return (
     <div className={cn("min-h-screen", className)} style={pageStyle}>
       <div className="mx-auto w-full max-w-5xl px-4 pb-9 pt-7 sm:px-8 sm:pt-12">
-        <header className="mb-9 flex flex-col items-start gap-4 sm:mb-14 sm:flex-row sm:items-center sm:justify-between">
+        <header className="mb-6 flex flex-col items-start gap-3 sm:mb-14 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar
               src={student.avatar}
@@ -156,11 +168,11 @@ export function PortfolioView({
               <p className={cn("text-xs", calm)}>Student portfolio</p>
             </div>
           </div>
-          <div className="flex max-w-full flex-col items-start gap-2 sm:items-end">
+          <div className="flex w-full min-w-0 flex-col items-stretch gap-2 sm:w-auto sm:items-end">
             <div
               role="tablist"
               aria-label="Portfolio sections"
-              className={cn("inline-flex max-w-full flex-wrap gap-1 rounded-2xl border p-1 sm:rounded-full", line)}
+              className={cn("flex max-w-full gap-1 rounded-2xl border p-1 sm:rounded-full", line)}
             >
               {visibleTabs.map(({ id, label: title }) => (
                 <button
@@ -175,7 +187,7 @@ export function PortfolioView({
                   onClick={() => setSelected(id)}
                   onKeyDown={(event) => moveTab(event, id)}
                   className={cn(
-                    "rounded-full px-3 py-2 text-sm font-semibold transition hover:bg-current/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current sm:px-4",
+                    "min-h-11 min-w-0 flex-1 rounded-xl px-1.5 py-2 text-xs leading-tight font-semibold transition hover:bg-current/5 sm:flex-none sm:rounded-full sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current sm:px-4",
                     current === id && "bg-[var(--portfolio-accent)] text-[var(--portfolio-on-accent)] hover:bg-[var(--portfolio-accent)]",
                   )}
                 >
@@ -184,15 +196,15 @@ export function PortfolioView({
               ))}
             </div>
             {visibleTabs.length > 1 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-xs opacity-75">Browse sections</span>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="mr-auto text-xs opacity-75 sm:mr-1">Browse sections</span>
                 <button
                   type="button"
                   onClick={() => previousTab && setSelected(previousTab.id)}
                   disabled={!previousTab}
                   aria-label={previousTab ? `Previous section: ${previousTab.label}` : "Previous section"}
                   title={previousTab ? `Go to ${previousTab.label}` : "First section"}
-                  className={cn("inline-flex size-10 items-center justify-center rounded-full border transition hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent", line)}
+                  className={cn("inline-flex size-11 items-center justify-center rounded-full border transition hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent", line)}
                 >
                   <ChevronLeft size={18} aria-hidden="true" />
                 </button>
@@ -206,7 +218,7 @@ export function PortfolioView({
                   disabled={!nextTab}
                   aria-label={nextTab ? `Next section: ${nextTab.label}` : "Next section"}
                   title={nextTab ? `Go to ${nextTab.label}` : "Last section"}
-                  className={cn("inline-flex size-10 items-center justify-center rounded-full border transition hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent", line)}
+                  className={cn("inline-flex size-11 items-center justify-center rounded-full border transition hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent", line)}
                 >
                   <ChevronRight size={18} aria-hidden="true" />
                 </button>
@@ -217,8 +229,8 @@ export function PortfolioView({
 
         <main>
           <section {...panelProps("about")}>
-              <div className={cn("grid min-w-0 gap-7 border-b pb-9 sm:gap-10 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] md:items-start", line)}>
-                <figure className="relative isolate w-full max-w-[17rem] overflow-hidden rounded-2xl border border-white/10 bg-navy px-4 pt-4 text-canvas sm:px-5 sm:pt-5 md:max-w-none">
+              <div className={cn("grid min-w-0 gap-5 border-b pb-7 sm:gap-10 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] md:items-start", line)}>
+                <figure className="relative isolate mx-auto w-full max-w-[18rem] overflow-hidden md:mx-0 rounded-2xl border border-white/10 bg-navy px-4 pt-4 text-canvas sm:px-5 sm:pt-5 md:max-w-none">
                   <div className="grid-lines-dark pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
                   <div className="pointer-events-none absolute -bottom-8 -right-7 size-36 rounded-full border border-electric/40" aria-hidden="true" />
                   <div className="pointer-events-none absolute -bottom-12 -right-11 size-44 rounded-full border border-electric/25" aria-hidden="true" />
@@ -232,7 +244,7 @@ export function PortfolioView({
 
                   <div className="relative mb-3 mt-4 pb-2 pr-2">
                     <span className="pointer-events-none absolute inset-0 left-2 top-2 rounded-[0.8rem] border border-electric/75" aria-hidden="true" />
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-[0.8rem] border border-white/15 bg-navy md:aspect-[4/5]">
+                    <div className="relative aspect-[16/10] overflow-hidden sm:aspect-[4/3] rounded-[0.8rem] border border-white/15 bg-navy md:aspect-[4/5]">
                       <Avatar
                         src={student.avatar}
                         name={student.name}
@@ -256,7 +268,7 @@ export function PortfolioView({
                   </p>
                   <h1
                     className={cn(
-                      "mt-2 break-words text-4xl font-semibold leading-tight tracking-[-0.045em] sm:text-5xl",
+                      "mt-2 [overflow-wrap:anywhere] text-3xl font-semibold leading-tight tracking-[-0.045em] sm:text-5xl",
                       theme.template === "bold" && "font-extrabold",
                       theme.template === "editorial" && "italic",
                     )}
@@ -268,6 +280,25 @@ export function PortfolioView({
                     <p className="mt-2 break-words text-base font-semibold" style={{ color: accent }}>
                       {student.tagline}
                     </p>
+                  )}
+                  {socials.length > 0 && (
+                    <div className="mt-4">
+                      <p className={label}>Links</p>
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {socials.map(({ label: title, url }, i) => (
+                          <li key={`${title}-${i}`}>
+                            <a
+                              className={cn("inline-flex min-h-11 items-center gap-1 rounded-full border px-3 py-2 text-xs font-semibold hover:bg-current/5", line)}
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {title} <ArrowUpRight size={13} aria-hidden="true" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                   {showSection("about") && (
                     <div className="mt-5 space-y-3 break-words text-sm leading-7 sm:text-base">
@@ -283,39 +314,42 @@ export function PortfolioView({
                       {details.map(({ label: title, value }) => (
                         <div key={title} className="min-w-0">
                           <dt className={label}>{title}</dt>
-                          <dd className="mt-1 break-words text-sm">{value}</dd>
+                          <dd className="mt-1 [overflow-wrap:anywhere] text-sm">{value}</dd>
                         </div>
                       ))}
                     </dl>
                   )}
-                  {(socials.length > 0 || likes) && (
-                    <div className="mt-6 flex flex-wrap items-center gap-2">
-                      {socials.map(({ label: title, url }, i) => (
-                        <a
-                          key={`${title}-${i}`}
-                          className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-2 text-xs font-semibold hover:bg-current/5", line)}
-                          href={url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {title} <ArrowUpRight size={13} aria-hidden="true" />
-                        </a>
-                      ))}
-                      {likes && (
-                        <LikeButton
-                          itemType="portfolio"
-                          itemId={student.id}
-                          count={likes.portfolio}
-                          liked={likes.likedPortfolio}
-                          label="Like portfolio"
-                          className={cn("rounded-full px-3 py-2", line)}
-                          style={{ backgroundColor: "transparent", color: theme.text }}
-                        />
-                      )}
+                  {likes && (
+                    <div className="mt-5">
+                      <LikeButton
+                        itemType="portfolio"
+                        itemId={student.id}
+                        count={likes.portfolio}
+                        liked={likes.likedPortfolio}
+                        label="Like portfolio"
+                        className={cn("rounded-full px-3 py-2", line)}
+                        style={{ backgroundColor: "transparent", color: theme.text }}
+                      />
                     </div>
                   )}
                 </div>
               </div>
+              {achievements.length > 0 && (
+                <section className="mt-6 min-w-0 sm:mt-9">
+                  <h2 className="flex items-center gap-2 text-xl font-semibold">
+                    <Award size={20} aria-hidden="true" /> Achievements
+                  </h2>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {achievements.map(({ id, title, organization, date, description }) => (
+                      <li key={id} className={cn("min-w-0 rounded-xl border p-4 [overflow-wrap:anywhere]", line)}>
+                        <h3 className="font-semibold">{title}</h3>
+                        {(organization || date) && <p className={cn("mt-1 text-sm", calm)}>{[organization, date].filter(Boolean).join(" · ")}</p>}
+                        {description && <p className={cn("mt-2 whitespace-pre-line text-sm", calm)}>{description}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
           </section>
 
           {showSection("skills") && (
